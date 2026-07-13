@@ -1,0 +1,144 @@
+# === [[ project_name ]] - Pre-commit Hooks ===
+# Generated: [[ date ]]
+# Optimized for UV and modern Python development
+#
+# Installation:
+#   uv pip install pre-commit
+#   pre-commit install
+#
+# Update:
+#   pre-commit autoupdate
+#
+# Usage:
+#   pre-commit run --all-files    # Run on all files
+#   pre-commit run <hook-id>      # Run specific hook
+#   git commit                    # Hooks run automatically
+
+repos:
+  # -----------------------------------------------------------------------
+  # Core pre-commit helpers (yaml/json/toml checks, whitespace, eol, etc.)
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-added-large-files
+        args: ["--maxkb=5000"] # ← adjust based on project needs
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key
+      - id: debug-statements
+
+  # -----------------------------------------------------------------------
+  # Ruff — fast linter/formatter (preferred over separate black/isort/flake8)
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.1
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  # -----------------------------------------------------------------------
+  # Jupyter notebook support (runs ruff via nbQA)
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/nbQA-dev/nbQA
+    rev: 1.9.1
+    hooks:
+      - id: nbqa-ruff
+        args: [--fix]
+      - id: nbqa-ruff-format
+
+  # -----------------------------------------------------------------------
+  # Formatting for YAML/JSON via Prettier
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        types_or: [yaml, json]
+        exclude: ^(data/|models/) # ← adjust or remove based on project structure
+
+  # -----------------------------------------------------------------------
+  # Markdown linting
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.47.0
+    hooks:
+      - id: markdownlint
+        args: [--fix]
+        exclude: ^(CHANGELOG.md|node_modules/)
+
+  # -----------------------------------------------------------------------
+  # Type checking - mypy (optional, can be slow; kept separate)
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.1
+    hooks:
+      - id: mypy
+        additional_dependencies: []
+          # Add type stubs for your project's third-party dependencies.
+          # Run pre-commit and add entries when mypy reports:
+          # "Cannot find implementation or library stub for module named X"
+          # Then search PyPI for types-X and add it here.
+          #
+          # Common ones:
+          # - types-PyYAML
+          # - types-requests
+          # - types-toml
+          # - types-decorator
+          # - types-tqdm
+          # - pandas-stubs
+        args: [--ignore-missing-imports]
+
+  # -----------------------------------------------------------------------
+  # Security - bandit
+  # -----------------------------------------------------------------------
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.3
+    hooks:
+      - id: bandit
+        args: [-ll, -s, B101]
+
+  # -----------------------------------------------------------------------
+  # Local hook: UV lock-file quick-check
+  # -----------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: uv-lock-check
+        name: Check UV lock file is up to date
+        entry: uv lock --check
+        language: system
+        pass_filenames: false
+        files: '(pyproject\.toml|uv\.lock)$'
+
+  # ----------------------------
+  # Branch name check (pre-push)
+  # ----------------------------
+  - repo: local
+    hooks:
+      - id: branch-name-check
+        name: Validate branch name
+        entry: python .github/scripts/branch-naming-checker.py
+        language: system
+        stages: [pre-push]
+
+# # CI / pre-commit.ci configuration
+# ci:
+#   autofix_commit_msg: |
+#     [pre-commit.ci] auto fixes from pre-commit hooks
+
+#     for more information, see https://pre-commit.ci
+#   autofix_prs: true
+#   autoupdate_branch: "" # Defaults to main
+#   autoupdate_commit_msg: "[pre-commit.ci] pre-commit autoupdate"
+#   autoupdate_schedule: weekly
+#   skip: [uv-lock-check]
+#   submodules: false
